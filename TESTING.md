@@ -6,7 +6,7 @@
 
 A temporary P-256 identity made with rcgen 0.13.2 and ring 0.17.14 was loaded by the new release engine. A Python TLS client trusted that test certificate and negotiated TLS 1.2 and 1.3 on IPv6 loopback. Both PEM files stayed byte-for-byte identical. The locked release check reviewed 115 external Rust packages on Linux x86-64 and found no compiled ring artifact.
 
-The new build also received two files from a physical iPhone in the [instrumented tests](#graviola-on-a-physical-iphone). The [outbound test](#iphone-acceptance-test) still needs a physical iPhone.
+The new build also received two files from a physical iPhone in the [instrumented tests](#graviola-on-a-physical-iphone). The [outbound test](#linux-to-iphone-send) also passed with a physical iPhone.
 
 ## AX201 concurrent receive
 
@@ -126,6 +126,12 @@ OWLYD_TEST_BIN="$PWD/target/release/owlyd" cargo test --locked -p nekodrop-linux
 ```
 
 To repeat upstream checks in an Owly checkout at b611c30, run `cargo test --locked -p owly-awdl --lib` and `cargo test --locked -p owly-radio --test injection`. The test backend is confined to tests. The production CLI accepts only the system service.
+
+## Linux to iPhone send
+
+**18 December 2026** · The audited Graviola 0.3.4 build sent the bundled 165-byte `test-file.txt` using the regular GTK **Keep Wi-Fi on** flow on the Intel AX201. The test launcher preselected the fixture and logged transfer state. The user chose their iPhone and approved the send.
+
+The client reported **Sent**. The user confirmed that the file arrived and opened on the iPhone. During the session a read-only check observed the station on channel 157, the concurrent group on channel 6 and the AirDrop interface up. This was a functional send check. A returned copy for a byte-for-byte comparison and continuous Wi-Fi measurements remain open.
 
 ## iPhone acceptance test
 

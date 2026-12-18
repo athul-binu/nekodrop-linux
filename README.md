@@ -12,7 +12,7 @@ Send and receive files through the iPhone's built-in AirDrop sheet from a GTK 4 
 | --- | --- |
 | iPhone → Linux on the AX201 | [3,083,147-byte photo received](TESTING.md#first-iphone-receive) using exclusive mode. Three [concurrent transfers](TESTING.md#ax201-concurrent-receive) succeeded with Wi-Fi connected, including [two 253,167-byte files on the Graviola build](TESTING.md#graviola-on-a-physical-iphone). |
 | Current Linux build | [Bidirectional transfers](TESTING.md#tls-migration) verified on localhost against an independent Owly peer. GTK consent, cancellation, storage and device selection tested. |
-| Linux → physical iPhone | Still needs a verified round trip. Pairing codes and Contacts Only are unsupported. |
+| Linux → physical iPhone | The bundled text file [arrived and opened on an iPhone](TESTING.md#linux-to-iphone-send) in **Keep Wi-Fi on** mode. Pairing codes and Contacts Only are unsupported. |
 
 Treat device names as unverified, accept only expected transfers and use non-sensitive test files.
 

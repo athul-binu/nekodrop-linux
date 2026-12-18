@@ -32,7 +32,7 @@ The Owly probe reports monitor and GO beside the station, IBSS on its own, no IB
 
 **Concurrent field results, 18 December 2026.** The [three instrumented AX201 sessions](TESTING.md#ax201-concurrent-receive) each received an iPhone file through GTK. The earlier client had 49/49 local gateway replies and the Graviola client had 94/94 and 49/49. Gateway p95 increased by about 51, 55 and 48 ms respectively. Scope is limited to this PCI device, subsystem, firmware, kernel and channel pair. The system package still selects exclusive mode by default.
 
-**Earlier field result.** The built-in AX201 worked for iPhone discovery and one incoming JPEG over AirDrop. The [field report](TESTING.md#first-iphone-receive) records the checks following the live session. Linux-to-iPhone transfer, independent BLE wake and repeated recovery remain open. The original JSON probes above predate installation.
+**Earlier field result.** The built-in AX201 worked for iPhone discovery and one incoming JPEG over AirDrop. The [field report](TESTING.md#first-iphone-receive) records the checks following the live session. [Linux-to-iPhone sending](TESTING.md#linux-to-iphone-send) passed in the later Graviola test. Independent BLE wake and repeated recovery remain open. The original JSON probes above predate installation.
 
 ## Reproduce without requesting a radio session
 
