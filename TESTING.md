@@ -6,7 +6,7 @@
 
 A temporary P-256 identity made with rcgen 0.13.2 and ring 0.17.14 was loaded by the new release engine. A Python TLS client trusted that test certificate and negotiated TLS 1.2 and 1.3 on IPv6 loopback. Both PEM files stayed byte-for-byte identical. The locked release check reviewed 115 external Rust packages on Linux x86-64 and found no compiled ring artifact.
 
-The new build also received a file from a physical iPhone in the [instrumented test](#graviola-on-a-physical-iphone). The [outbound test](#iphone-acceptance-test) still needs a physical iPhone.
+The new build also received two files from a physical iPhone in the [instrumented tests](#graviola-on-a-physical-iphone). The [outbound test](#iphone-acceptance-test) still needs a physical iPhone.
 
 ## AX201 concurrent receive
 
@@ -14,15 +14,21 @@ The new build also received a file from a physical iPhone in the [instrumented t
 
 **18 December 2026 · iPhone → Linux, revision `2bf8f18`**. The instrumented GTK window ran the new Graviola 0.3.4 client. Its SHA-256 matched the audited release client. All application code, build scripts and manifests matched the publication branch. See the [sanitized trial output](evidence/ax201-graviola.txt).
 
-| Measurement | Observation |
-| --- | --- |
-| AirDrop | GTK showed the offer, the user accepted and the receiver reported storage. The inbox contained one new or changed regular file of 253,167 bytes. No sender digest was available. |
-| Radio | The Intel AX201 kept the managed connection on channel 157 with the AirDrop group on channel 6. |
-| Wi-Fi connection | All 100 samples matched the initial access point, gateway, carrier change count, NetworkManager profile, channel and interface index. |
-| Local gateway | 12/12 baseline replies with p95 of 4.803 ms. During the session, 94/94 replies with p95 of 59.467 ms. The increase was 54.664 ms. |
-| Cleanup | The radio was active for about 94 seconds including discovery, user approval and the delay before shutdown. All temporary interfaces disappeared. The packaged service was active again. A follow-up check confirmed it was idle and the laptop was still on channel 157. |
+The user accepted both offers in GTK. The receiver reported storage twice and the inbox contained two separate files of 253,167 bytes each. No sender digest was available for either file. The station stayed on channel 157 with AirDrop on channel 6.
 
-The p95 increase exceeded the 50 ms investigation threshold in both sessions. The probes only measure the path to the local gateway. The sessions were too short to establish typical latency under load or sustained transfer speed.
+| Observation | First session | Second session |
+| --- | --- | --- |
+| YouTube playback | User did not check | User reported continuous playback |
+| Baseline gateway replies and p95 | 12/12, 4.803 ms | 12/12, 3.746 ms |
+| Active gateway replies and p95 | 94/94, 59.467 ms | 49/49, 51.886 ms |
+| Increase in p95 | 54.664 ms | 48.140 ms |
+| Wi-Fi samples matching the initial connection | 100/100 | 58/58 |
+| Approximate radio lease duration | 94 seconds | 50 seconds |
+| Temporary interfaces removed, packaged Owly active and idle | Yes | Yes |
+
+All 158 station samples matched the initial access point, gateway, carrier change count, NetworkManager profile, channel and interface index for their session. Each run ended with a separate read-only check of the channel and service state. Lease times include discovery, approval and the shutdown delay.
+
+The first run exceeded the 50 ms investigation threshold. The second came close. Gateway probes measure only the local path and YouTube can buffer ahead. Longer tests and unbuffered calls are still needed to assess the impact on other internet activity.
 
 ### Earlier TLS implementation
 
@@ -44,7 +50,7 @@ This establishes a first successful concurrent receive. YouTube can buffer ahead
 2. With YouTube playing, share a small, non-sensitive file using the iPhone AirDrop sheet. Choose **NekoDrop**. Verify the request and press **Accept** on Linux. Check the inbox, then press **Stop AirDrop**.
 3. Verify that the stream continued, the prior connection is intact and the temporary interfaces are gone. If startup fails, the app will not request a Wi-Fi pause automatically. **Pause Wi-Fi…** is a separate opt-in.
 
-Both instrumented tests used the dedicated trial window, with discovery of send targets off and automatic teardown 15 seconds after storage. The regular start-dialog shortcut, the idle startup deadline and its error handling were added afterward. The shortcut keeps the normal discovery preference and supports multiple transfers until stopped or timed out. The user also reported the regular shortcut working. The regular shortcut has no recorded gateway and latency measurements.
+All three instrumented tests used the dedicated trial window, with discovery of send targets off and automatic teardown 15 seconds after storage. The regular start-dialog shortcut, the idle startup deadline and its error handling were added afterward. The shortcut keeps the normal discovery preference and supports multiple transfers until stopped or timed out. The user also reported the regular shortcut working. The regular shortcut has no recorded gateway and latency measurements.
 
 ### Build and reproduce
 

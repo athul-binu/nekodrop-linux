@@ -8,6 +8,7 @@ SHA-256 of the local test executables
 9187ba7dc1d417059c64a37146a093270f4be8e56cb1c9a172d8534dad309181  nekodrop-ax201
 0d8710ac73cc44da414fccd5fe152cb59e2615c189765e6f9556e70748a9d1b3  owly-ax201
 
+Session 1. YouTube playback was not checked.
 Selected output from scripts/ax201-trial.py --start
 Station connected on channel 157 and Owly idle
 Trial service ready. Measuring the router baseline.
@@ -38,3 +39,34 @@ One new or changed regular file in the measurement window, 253167 bytes.
 No filenames, peer identifiers, file contents or sender digest recorded.
 The active interval includes discovery, consent and the delay before shutdown.
 The gateway probes cover the local network. They do not measure video playback.
+
+Session 2. Same executables, new lease.
+Selected output from scripts/ax201-trial.py --start
+Station connected on channel 157 and Owly idle
+Trial service ready. Measuring the router baseline.
+Wi-Fi matches initial connection True
+Baseline gateway replies 12 / 12 p95 ms 3.746
+Launching the user desktop receiver
+2026-12-18T08:50:48.666403Z  INFO owly_radio::injection: concurrent mode up
+Radio acquired, station channel 157 GO channel 6
+Trial lease
+Trial ready
+Trial asked
+Trial decision accepted
+File data arriving
+Trial stored
+Trial restoring
+2026-12-18T08:51:38.301312Z  INFO owlyd::service: ending the lease: released lease=1
+Trial exit
+Main processes terminated with: code=exited/status=0
+Active gateway replies 49 / 49 p95 ms 51.886
+Helper exit 0 stored True changed samples 0 of 58 connection unchanged True interfaces cleaned True
+Packaged service active
+
+Follow-up read-only preflight
+Station connected on channel 157 and Owly idle
+
+One additional regular file in the inbox, 253167 bytes.
+Two separate regular files in the combined measurement window, each 253167 bytes.
+The user reported continuous YouTube playback during session 2.
+No browser telemetry collected. Neither transfer had a sender digest.

@@ -15,12 +15,12 @@ Follow [the iPhone procedure](TESTING.md#iphone-acceptance-test). Record the pho
 - [x] Observe NekoDrop in the iPhone's native AirDrop sheet.
 - [x] Receive a real photo and check the saved size and hash against the receiver log. See the [field report](TESTING.md#first-iphone-receive).
 - [x] Receive one iPhone file on the AX201 with Wi-Fi associated, YouTube playing and the temporary interfaces cleaned up. [Results](TESTING.md#ax201-concurrent-receive)
-- [x] Verify the Graviola build receives a file from a physical iPhone using the [instrumented AX201 window](TESTING.md#graviola-on-a-physical-iphone). Confirm Wi-Fi association and service restoration.
+- [x] Receive files from a physical iPhone on two separate Graviola sessions in the [instrumented AX201 window](TESTING.md#graviola-on-a-physical-iphone). Confirm Wi-Fi association and service restoration in both sessions and continuous YouTube playback in the second.
 - [ ] Repeat with instrumentation through the regular GTK shortcut and investigate the latency increase. Compare idle, streaming-only and transfer runs over ten minutes, then measure larger files and both directions over multiple leases.
 - [ ] Confirm a refusal saves nothing in a live session.
 - [ ] Send the supplied file to the iPhone and compare a returned copy byte for byte.
 - [ ] Verify original NetworkManager profile, internet access, disappearance of transient interfaces and no active beacon after quit and Ctrl+C.
-- [ ] Repeat small transfers on at least three fresh leases. Test code-required iOS behavior separately. Record actual throughput and failure causes before changing timing.
+- [ ] Repeat small transfers on at least three fresh leases with the same build. Two Graviola sessions passed. Test code-required iOS behavior separately. Record actual throughput and failure causes before changing timing.
 
 ## Stage 3 — reliability and release engineering
 

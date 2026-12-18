@@ -46,7 +46,7 @@ Two additional repositories were checked at source level. [alexfrih/airdropd](ht
 
 [MultiDrop](https://github.com/digitaldanis/multidrop) would have been a strong starting point for a multi-protocol Linux client. It already combines AirDrop, Quick Share, LocalSend and AirPlay. Its [Linux guide](https://github.com/digitaldanis/multidrop#airdrop-on-linux) describes exclusive mode for Intel cards. Starting there would still have left the AX201 radio work. Its [GPL-3.0-or-later license](https://github.com/digitaldanis/multidrop#credits--license) also differs from the GPL-2.0-only engine in this port.
 
-For a focused AirDrop client, keeping the two NekoDrop crates preserves the existing sender, receiver and storage tests. The hardware-specific change lives in the separate Owly helper and the session controls. [Owly already supports concurrency on an AX211 variant](https://github.com/t4t5/owly/tree/b611c3024924cf9fa20a048dfeaaafd3ce1e39c2#supported-hardware). The contribution here is the opt-in AX201 path, its refusal to silently pause Wi-Fi and [two measured iPhone transfers](TESTING.md#ax201-concurrent-receive) on one configuration.
+For a focused AirDrop client, keeping the two NekoDrop crates preserves the existing sender, receiver and storage tests. The hardware-specific change lives in the separate Owly helper and the session controls. [Owly already supports concurrency on an AX211 variant](https://github.com/t4t5/owly/tree/b611c3024924cf9fa20a048dfeaaafd3ce1e39c2#supported-hardware). The contribution here is the opt-in AX201 path, its refusal to silently pause Wi-Fi and [three measured iPhone transfers](TESTING.md#ax201-concurrent-receive) on one configuration.
 
 ## Licensing
 
