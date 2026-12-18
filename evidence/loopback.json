@@ -1,0 +1,1 @@
+{"apple_device_tested":false,"cancelled_before_upload":true,"collision_preserved":true,"event":"loopback_passed","files":["loopback-1.bin","hello.txt"],"rejection":true,"sha256_binary":"c3749a1521f76242e8fe308720b21749569eb8cb248402ba6861041cd099986a","transport":"IPv6 ::1 / TLS"}

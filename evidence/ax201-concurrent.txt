@@ -1,0 +1,50 @@
+2026-12-18 | NekoDrop GTK live AX201 8086:06f0 | One native iPhone receive
+No names, MACs, IP addresses, network profiles or file data retained in this record.
+Kernel 7.0.0-44-generic, iwlwifi 77.b405f9d4.0, subsystem 8086:0074.
+Trial helper built from Owly b611c3024924cf9fa20a048dfeaaafd3ce1e39c2 with the local AX201 patch.
+Live trial binaries, SHA-256
+4e60ea31d47173f10d97b651861b3704ad9015983aee9655ea711e997dda72b5  nekodrop-ax201
+130979590442342ec02827009d69197c3855a779d68d5597cedb0cbf44055e93  owly-ax201
+
+Selected supervisor output
+Station connected on channel 157 and Owly idle
+Trial service ready. Measuring the router baseline.
+Wi-Fi matches initial connection True
+Baseline gateway replies 12 / 12 p95 ms 2.981
+Launching the user desktop receiver
+2026-12-18T03:48:57.412059Z  INFO owly_radio::injection: concurrent mode up
+Radio acquired, station channel 157 GO channel 6
+Trial lease
+Trial ready
+Elapsed seconds 25 changed samples 0 last progress bytes 0
+Active gateway replies 10 / 10 p95 ms 53.53
+Trial asked
+Trial decision accepted
+File data arriving
+Elapsed seconds 46 changed samples 0 last progress bytes 106908
+Active gateway replies 31 / 31 p95 ms 53.53
+Trial stored
+2026-12-18T03:49:45.872275Z  INFO owlyd::service: ending the lease: released lease=1
+Trial restoring
+Trial exit
+Main processes terminated with: code=exited/status=0
+Active gateway replies 49 / 49 p95 ms 53.715
+Helper exit 0 stored True changed samples 0 of 56 connection unchanged True interfaces cleaned True
+Packaged service active
+
+Independent observations
+iw showed managed channel 157 (5785 MHz, 80 MHz wide), P2P-GO channel 6 (2437 MHz, 20 MHz wide),
+a monitor and awdl0. D-Bus state up.
+One regular file created in the inbox within the observed window, 292682 bytes.
+The progress counter is sampled. No sender hash or end-to-end integrity comparison.
+Playback reported by the user as continuous. No browser telemetry collected.
+After release, the service was idle and the station remained on 157.
+No kernel, firmware, router, system package or Wi-Fi profile changes.
+
+Post-trial integration
+The initial helper received an idle startup timeout and was rebuilt. No radio or transfer code changed in this step.
+The regular GTK dialog now offers the trial separately from exclusive mode.
+The normal desktop shortcut has been tested with simulated startup, not another live phone session.
+Workspace 55 passed. Private D-Bus, IPv6 TLS and GTK integration checks passed separately.
+Owly radio library and injection tests 76 passed. Owly service tests 12 passed.
+Launcher unit tests 5 passed. Application Clippy passed with warnings denied.

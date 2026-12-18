@@ -1,0 +1,159 @@
+cargo test --locked --workspace
+running 33 tests
+test beacon::linux::v3_has_no_identifiers ... ok
+test cpio::tests::newc ... ok
+test cpio::tests::round_trip_byte_by_byte ... ok
+test engine::tests::upload_grace_is_two_minutes ... ok
+test engine::tests::abandoned_ask_is_lost_once_and_not_after_upload ... ok
+test dvzip::tests::gzip ... ok
+test looking::tests::port_change_invalidates_a_named_peer_before_reprobe ... ok
+test looking::tests::reopening_wakes_again_but_not_at_start_or_while_sending ... ok
+test looking::tests::repulse_and_rotation_wake_unnamed_peers ... ok
+test looking::tests::rotation_errors ... ok
+test looking::tests::selection_expires_instead_of_following_a_namesake_or_reused_address ... ok
+test identity::tests::self_signed_round_trip ... ok
+test looking::tests::rotation_follows_the_certificate_even_when_the_old_address_is_held ... ok
+test looking::tests::unreachable_backoff_and_resets ... ok
+test mdns::tests::link_backoff ... ok
+test looking::tests::unanswered_wake_is_repeated_a_few_times_only ... ok
+test mdns::tests::drop_address_forgets_own_old_address ... ok
+test sender::tests::a_hang_up_is_recognised_in_every_wording ... ok
+test mdns::tests::service_round_trip ... ok
+test receiver::tests::original_media_capabilities_are_version_3 ... ok
+test sender::tests::ask_carries_icon ... ok
+test zip::tests::dos_dates ... ok
+test sender::tests::large_files_go_as_a_zip ... ok
+test zip::tests::reads_an_archive_apple_made ... ok
+test zip::tests::reads_plain_stored_members_and_zip64_sizes ... ok
+test common::names::tests::names ... ok
+test extract::tests::stores_and_pairs ... ok
+test extract::tests::stores_a_zip ... ok
+test sender::tests::file_icon_limits ... ok
+test zip::tests::refuses_damage_and_truncation ... ok
+test http::reused_buffer_keeps_only_live_bytes_across_cancellation_and_eof ... ok
+test dvzip::tests::blocks_round_trip ... ok
+test zip::tests::writes_what_it_foretells_and_reads_it_back ... ok
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 7 tests
+test radio::private_bus_contract ... ignored, requires OWLYD_TEST_BIN and private D-Bus sockets
+test diagnostics::missing_is_unknown ... ok
+test engine::tests::known_sha256 ... ok
+test session::desktop_loopback ... ignored, run via scripts/test-desktop.sh
+test radio::valid_unicast_only ... ok
+test engine::tests::private_inbox_rejects_symlinks ... ok
+test session::untrusted_text_stays_on_one_line ... ok
+test result: ok. 5 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 5 tests
+test tls_exchange ... ignored, needs IPv6 loopback sockets
+test desktop_requires_confirmation_before_probing_radio ... ok
+test refuses_unattended_session ... ok
+test check_never_advertises ... ok
+test no_implicit_wifi_pause ... ok
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 2 tests
+test traversal_and_existing_symlink_do_not_escape ... ok
+test cancelled_extraction_and_limits_leave_no_files ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 9 tests
+test progress::tests::throttle ... ok
+test progress::tests::propagation ... ok
+test tests::timestamps_roundtrip ... ok
+test tests::drop_uncommitted ... ok
+test tests::commit_collision_hash_limit_and_motw ... ok
+test tests::missing_prefixes_and_escape ... ok
+test tests::incoming_names ... ok
+test tests::links_and_airdrop_numbering ... ok
+test progress::tests::cancellation_during_waiter_registration ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo test --locked -p nekodrop-linux -- --ignored --test-threads=1 (isolated test bus and loopback, desktop fixture driven separately)
+running 2 tests
+test radio::private_bus_contract ... ok
+test session::desktop_loopback ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.08s
+running 1 test
+test tls_exchange ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.12s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+scripts/test-desktop.sh
+Tray properties, menu and activation passed on a private bus.
+GTK and Rust localhost passed. Consent, selection, stale device, decline, cancel, two files, byte equality and shutdown.
+
+Owly: cargo test --locked -p owly-awdl --lib
+running 35 tests
+test channel::tests::channels_have_frequencies ... ok
+test channel::tests::intersecting_keeps_only_our_channel ... ok
+test channel::tests::only_owls_shape_parses ... ok
+test channel::tests::sequences_round_trip_in_each_encoding ... ok
+test channel::tests::the_dominant_channel_is_the_peers_best ... ok
+test election::tests::a_node_starts_as_its_own_master_at_metric_60 ... ok
+test election::tests::apple_ranks_by_metric_first ... ok
+test election::tests::followers_shorter_paths_and_cycles ... ok
+test election::tests::the_higher_address_wins_a_tie ... ok
+test frame::tests::a_data_frame_matches_the_golden_bytes ... ok
+test frame::tests::action_frames_round_trip ... ok
+test frame::tests::addba_requests_are_answered_with_success ... ok
+test frame::tests::control_frames_arent_awdl_or_malformed ... ok
+test frame::tests::amsdus_unpack_with_a_bound ... ok
+test frame::tests::data_off_awdls_bssid_or_through_an_ap_isnt_awdl ... ok
+test ip::tests::bare_syns_are_told_apart ... ok
+test ip::tests::echo_requests_are_valid_icmpv6 ... ok
+test ip::tests::ethernet_and_ip_addressing ... ok
+test rate::tests::ht_only_to_peers_that_receive_it ... ok
+test rate::tests::owls_rate_syntax ... ok
+test sync::tests::a_new_clock_counts_slots_from_its_start ... ok
+test sync::tests::adopts_a_slot_that_started_before_the_local_epoch ... ok
+test sync::tests::following_a_master_takes_its_phase_and_count ... ok
+test sync::tests::guards_keep_clear_of_slot_edges ... ok
+test sync::tests::slot_counts_compare_across_their_wrap ... ok
+test tests::frames_carry_awdls_bssid ... ok
+test tests::link_local_is_modified_eui64_and_back ... ok
+test tests::macs_parse_unpadded_octets ... ok
+test tlv::tests::ht_masks_of_any_length ... ok
+test tlv::tests::names_are_bounded ... ok
+test tlv::tests::our_tlvs_parse_back ... ok
+test tlv::tests::owls_tlv_lengths ... ok
+test tlv::tests::unknown_tlvs_are_skipped_by_length ... ok
+test tlv::tests::version_1_election_gives_way_to_version_2 ... ok
+test tlv::tests::zero_padding_is_accepted_and_anything_else_refused ... ok
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Owly: cargo test --locked -p owly-radio --test injection (test doubles)
+running 28 tests
+test a_turned_off_card_is_left_alone ... ok
+test a_dead_owners_session_is_undone_from_the_journal ... ok
+test active_monitor_keeps_off_5ghz_under_the_worlds_domain ... ok
+test an_active_monitor_outlasts_a_late_supplicant ... ok
+test concurrent_mode_runs_a_go_beside_the_station ... ok
+test a_card_that_refuses_a_cell_beside_its_station_becomes_the_cell ... ok
+test a_failed_setup_leaves_nothing_behind ... ok
+test a_dead_holders_process_is_stopped_by_its_step ... ok
+test active_monitor_mode ... ok
+test concurrent_mode_runs_exclusive_with_wi_fi_disconnected ... ok
+test exclusive_mode_keeps_the_aps_country ... ok
+test probe_explains_concurrent_cards ... ok
+test probe_explains_exclusive_cards ... ok
+test probe_explains_what_stands_in_the_way ... ok
+test probe_finds_the_mt7925_ready ... ok
+test exclusive_mode_sets_the_regulatory_domain_and_restores_it ... ok
+test probe_says_wifi_is_turned_off ... ok
+test probe_warns_of_ufw ... ok
+test probe_keeps_off_5ghz_under_the_worlds_domain ... ok
+test one_owner_of_the_radio_at_a_time ... ok
+test exclusive_mode_tries_each_channel_in_order ... ok
+test exclusive_mode_runs_an_ad_hoc_cell ... ok
+test shared_mode_comes_up_and_goes_back ... ok
+test the_monitor_vanishing_loses_the_link ... ok
+test awdl_failing_loses_the_link ... ok
+test exclusive_mode_runs_a_hidden_ap_without_ad_hoc_mode ... ok
+test hostapd_exiting_loses_the_link ... ok
+test the_station_leaving_or_its_gateway_going_quiet_loses_the_link ... ok
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s

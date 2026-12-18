@@ -1,0 +1,47 @@
+{
+  "card": {
+    "active_monitor": false,
+    "ap": true,
+    "channels": [
+      {
+        "channel": 6,
+        "freq": 2437,
+        "transmit": true
+      },
+      {
+        "channel": 44,
+        "freq": 5220,
+        "transmit": true
+      },
+      {
+        "channel": 149,
+        "freq": 5745,
+        "transmit": true
+      }
+    ],
+    "go_beside_station": true,
+    "ibss": true,
+    "ibss_beside_station": false,
+    "monitor_beside_station": true,
+    "phy": "phy0",
+    "regdom": "00",
+    "self_managed_reg": true
+  },
+  "channel": 6,
+  "device": "8086:06f0",
+  "driver": "iwlwifi",
+  "hardware": true,
+  "issues": [
+    "Intel cards run on channel 6: no phone has used their ad-hoc cell on 5 GHz.",
+    "AirDrop runs on channel 6 here, where it gets one or two of the iPhone's sixteen slots, so transfers are slow: a 2.4 MB photo takes 10-17 s."
+  ],
+  "missing": [
+    {
+      "id": "backend",
+      "say": "Owly's radio service, owlyd, can't be reached (org.freedesktop.DBus.Error.ServiceUnknown: The name io.github.t4t5.Owly was not provided by any .service files), so this report is from here. `systemctl enable --now owlyd` starts it."
+    }
+  ],
+  "mode": "exclusive",
+  "station": "wlo1",
+  "status": "tested"
+}

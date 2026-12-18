@@ -1,0 +1,658 @@
+diff --git a/crates/owly-radio/src/injection/mod.rs b/crates/owly-radio/src/injection/mod.rs
+--- a/crates/owly-radio/src/injection/mod.rs
++++ b/crates/owly-radio/src/injection/mod.rs
+@@ -205,7 +205,13 @@
+             .map_err(Error::no_radio)
+     }
+ 
+-    async fn start(&mut self) -> Result<Link, Error> {
++    /// Request one session that must use a second channel alongside Wi-Fi.
++    /// Apply the constraint after settings reload and station selection.
++    pub async fn up_concurrent(&mut self) -> Result<Link, Error> {
++        self.start(setup::StartPolicy::ConcurrentOnly).await
++    }
++
++    async fn start(&mut self, policy: setup::StartPolicy) -> Result<Link, Error> {
+         if self.live.is_some() {
+             return Err(Error::not_now("The radio is already up."));
+         }
+@@ -229,7 +235,7 @@
+             let ops = ops.clone();
+             let journal = journal.clone();
+             tokio::task::spawn_blocking(move || {
+-                setup::prepare(&*ops, &settings, &mut journal.lock().unwrap())
++                setup::prepare(&*ops, &settings, &mut journal.lock().unwrap(), policy)
+             })
+             .await
+             .map_err(|e| Error::no_radio(e.to_string()))??
+@@ -326,7 +332,7 @@
+ 
+ impl Backend for Injection {
+     async fn up(&mut self) -> Result<Link, Error> {
+-        self.start().await
++        self.start(setup::StartPolicy::Configured).await
+     }
+ 
+     async fn down(&mut self) -> Result<(), Error> {
+diff --git a/crates/owly-radio/src/injection/setup.rs b/crates/owly-radio/src/injection/setup.rs
+--- a/crates/owly-radio/src/injection/setup.rs
++++ b/crates/owly-radio/src/injection/setup.rs
+@@ -46,22 +46,55 @@
+     pub freq: u32,
+ }
+ 
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub(super) enum StartPolicy {
++    Configured,
++    ConcurrentOnly,
++}
++
+ /// Sets the radio up in the station's mode. Undoes what it did if a step
+ /// fails.
+-pub(crate) fn prepare(
++pub(super) fn prepare(
+     ops: &dyn Ops,
+     settings: &Settings,
+     journal: &mut Journal,
++    policy: StartPolicy,
+ ) -> Result<Prepared, Error> {
+     let station = probe::find_station(ops, settings).map_err(|m| Error::no_radio(m.say))?;
+     if station.blocked {
+         return Err(Error::not_now(probe::turned_off()));
++    }
++    if policy == StartPolicy::ConcurrentOnly {
++        // find_station can change Concurrent to Exclusive after a disconnect.
++        // Check the actual decision here, before dispatching any setup steps.
++        if station.quirk.mode != Mode::Concurrent {
++            return Err(Error::not_now(
++                "Concurrent mode requires a connected station and a concurrent profile.",
++            ));
++        }
++        if station.driver != "iwlwifi"
++            || station.device.as_deref() != Some("8086:06f0")
++            || station.tx_channels(settings) != [2437]
++        {
++            return Err(Error::no_radio("Unexpected AX201 trial profile."));
++        }
++        for name in [GO, MONITOR, super::AWDL_IFACE] {
++            if ops.exists(name) {
++                return Err(Error::not_now(format!("{name} is already in use.")));
++            }
++        }
++        if !probe::card(ops, &station)
++            .is_some_and(|card| card.go_beside_station && card.monitor_beside_station)
++        {
++            return Err(Error::no_radio("The second channel is unavailable."));
++        }
+     }
+     let mut s = Setup {
+         ops,
+         settings,
+         journal,
+         station,
++        policy,
+     };
+     let result = match s.station.quirk.mode {
+         Mode::Shared => s.shared(),
+@@ -80,6 +113,7 @@
+     settings: &'a Settings,
+     journal: &'a mut Journal,
+     station: Station,
++    policy: StartPolicy,
+ }
+ 
+ impl Setup<'_> {
+@@ -174,6 +208,9 @@
+             .map_err(|e| Error::no_radio(format!("Couldn't pick a MAC address: {e}")))?;
+ 
+         if ops.exists(GO) {
++            if self.policy == StartPolicy::ConcurrentOnly {
++                return Err(Error::not_now(format!("{GO} is already in use.")));
++            }
+             let _ = ops.del_iface(GO);
+         }
+         self.record(Step::Interface { name: GO.into() })?;
+@@ -183,6 +220,9 @@
+                 "Couldn't add a P2P group owner to {}: {e}",
+                 self.station.phy
+             )));
++        }
++        if self.policy == StartPolicy::ConcurrentOnly {
++            self.journal.identify(GO, ops).map_err(Error::no_radio)?;
+         }
+         ops.set_managed(GO, false);
+         // IP runs on awdl0, as on exclusive mode's cell.
+@@ -349,6 +389,9 @@
+     fn monitor(&mut self, kind: Kind, mac: MacAddr) -> Result<(), Error> {
+         let ops = self.ops;
+         if ops.exists(MONITOR) {
++            if self.policy == StartPolicy::ConcurrentOnly {
++                return Err(Error::not_now(format!("{MONITOR} is already in use.")));
++            }
+             let _ = ops.del_iface(MONITOR);
+         }
+         self.record(Step::Interface {
+@@ -362,6 +405,11 @@
+                 "Couldn't add a monitor interface to {}: {e}",
+                 self.station.name
+             )));
++        }
++        if self.policy == StartPolicy::ConcurrentOnly {
++            self.journal
++                .identify(MONITOR, ops)
++                .map_err(Error::no_radio)?;
+         }
+         ops.set_managed(MONITOR, false);
+         ops.set_mac(MONITOR, mac)
+diff --git a/crates/owly-radio/src/journal.rs b/crates/owly-radio/src/journal.rs
+--- a/crates/owly-radio/src/journal.rs
++++ b/crates/owly-radio/src/journal.rs
+@@ -34,6 +34,8 @@
+     Process { what: String, process: Process },
+     /// An interface the session added: delete it.
+     Interface { name: String },
++    /// A temporary trial interface, identified after successful creation.
++    OwnedInterface { name: String, index: u32 },
+     /// Shared mode, on drivers whose station stops receiving after a monitor
+     /// interface goes: reconnect it once one has been deleted.
+     Reconnect { station: String },
+@@ -117,6 +119,24 @@
+         &self.steps
+     }
+ 
++    pub(crate) fn identify(&mut self, name: &str, ops: &dyn Ops) -> Result<(), String> {
++        let step = self
++            .steps
++            .last_mut()
++            .ok_or("Missing interface journal entry")?;
++        if !matches!(step, Step::Interface { name: n } if n == name) {
++            return Err("Unexpected interface journal entry".into());
++        }
++        let index = ops
++            .index(name)
++            .ok_or_else(|| format!("{name} disappeared"))?;
++        *step = Step::OwnedInterface {
++            name: name.into(),
++            index,
++        };
++        self.save().map_err(|e| e.to_string())
++    }
++
+     pub fn is_empty(&self) -> bool {
+         self.steps.is_empty()
+     }
+@@ -165,6 +185,12 @@
+         Step::Process { what, process } => {
+             if !process.stop(Duration::from_secs(2)) {
+                 tracing::warn!("{what} (process {}) won't exit", process.pid);
++            }
++        }
++        Step::OwnedInterface { name, index } => {
++            if ops.index(name) == Some(*index) {
++                ops.del_iface(name)
++                    .map_err(|e| format!("Cannot remove {name}: {e}"))?;
+             }
+         }
+         Step::Interface { name } => {
+diff --git a/crates/owly-radio/tests/injection.rs b/crates/owly-radio/tests/injection.rs
+--- a/crates/owly-radio/tests/injection.rs
++++ b/crates/owly-radio/tests/injection.rs
+@@ -1536,3 +1536,208 @@
+     assert!(!process.alive());
+     assert_eq!(fx.journal(), None);
+ }
++
++// NekoDrop research, 2026-12-18. Test double for radio policy only.
++fn ax201_06f0(o: &mut FakeOps) {
++    o.driver = "iwlwifi".into();
++    o.device = Some("8086:06f0".into());
++    o.freq = Some(5785);
++    o.ifaces.lock().unwrap().get_mut(STATION).unwrap().freq = o.freq;
++    *o.regdom.lock().unwrap() = "00".into();
++    let mut w = o.wiphy.lock().unwrap();
++    w.iftypes
++        .extend([IfType::P2pGo, IfType::Other(8), IfType::Other(10)]);
++    w.active_monitor = false;
++    w.self_managed_reg = true;
++    w.channels
++        .iter_mut()
++        .find(|c| c.freq == 5220)
++        .unwrap()
++        .no_ir = true;
++    w.channels.push(channel(5785));
++    w.combinations = [2, 1]
++        .map(|channels| {
++            let mut peer = vec![IfType::P2pGo, IfType::Other(8)];
++            if channels == 1 {
++                peer.push(IfType::Ap);
++            }
++            Combination {
++                limits: vec![
++                    (1, vec![IfType::Station]),
++                    (1, peer),
++                    (1, vec![IfType::Other(10)]),
++                ],
++                max: 3,
++                channels,
++            }
++        })
++        .into();
++}
++
++fn trial_settings(fx: &Fx) -> Settings {
++    let path = fx.dir.path().join("drivers.toml");
++    std::fs::write(
++        &path,
++        r#"[devices."8086:06f0"]
++status = "untested"
++mode = "concurrent"
++channels = [6]
++"#,
++    )
++    .unwrap();
++    let mut s = fx.settings();
++    s.quirks = Quirks::load(&path).unwrap();
++    s.allow_untested = true;
++    s
++}
++
++#[test]
++fn neko_default_and_trial_policy() {
++    let fx = Fx::with(ax201_06f0);
++    let default = fx.backend().probe();
++    assert_eq!(default.mode, Some(Mode::Exclusive));
++    assert_eq!(default.channel, Some(6));
++    let caps = fx.backend_with(trial_settings(&fx)).probe();
++    assert!(caps.missing.is_empty(), "{caps:?}");
++    assert_eq!(caps.mode, Some(Mode::Concurrent));
++    assert_eq!(caps.channel, Some(6));
++    assert_eq!(caps.status, Some(Status::Untested));
++    let card = caps.card.unwrap();
++    assert!(card.go_beside_station && card.monitor_beside_station && !card.ibss_beside_station);
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_station_and_cleanup() {
++    let fx = Fx::with(ax201_06f0);
++    let mut b = fx.backend_with(trial_settings(&fx));
++    for _ in 0..3 {
++        let link = b.up().await.unwrap();
++        assert_ne!(link.mac, STATION_MAC.parse().unwrap());
++        assert_eq!(fx.awdl().radio.channel.0, 6);
++        assert_eq!(fx.ops.link_freq(GO), Some(2437));
++        assert_eq!(fx.ops.link_freq(STATION), Some(5785));
++        b.down().await.unwrap();
++        assert_eq!(fx.ops.link_freq(STATION), Some(5785));
++        assert!(!fx.ops.exists(GO) && !fx.ops.exists(MONITOR));
++        assert!(fx.journal().is_none());
++    }
++    assert!(fx.ops.calls().iter().all(|s| !s.contains(STATION)));
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_monitor_failure_undo() {
++    let fx = Fx::with(|o| {
++        ax201_06f0(o);
++        o.fail_monitor = true;
++    });
++    let mut b = fx.backend_with(trial_settings(&fx));
++    assert!(b.up().await.is_err());
++    assert_eq!(fx.ops.link_freq(STATION), Some(5785));
++    assert!(!fx.ops.exists(GO) && !fx.ops.exists(MONITOR));
++    assert!(fx.journal().is_none());
++    assert!(fx.ops.calls().iter().all(|s| !s.contains(STATION)));
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_lost_association_changes_mode_before_acquire() {
++    let fx = Fx::with(ax201_06f0);
++    let mut b = fx.backend_with(trial_settings(&fx));
++    assert_eq!(b.probe().mode, Some(Mode::Concurrent));
++    fx.ops.ifaces.lock().unwrap().get_mut(STATION).unwrap().freq = None;
++    let _link = b.up().await.unwrap();
++    assert!(fx.ops.calls().iter().any(|s| s.starts_with("join ")));
++    assert!(!fx.ops.exists(GO));
++    b.down().await.unwrap();
++    assert!(fx.journal().is_none());
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_lost_gateway_ends_link() {
++    let fx = Fx::with(ax201_06f0);
++    let mut b = fx.backend_with(trial_settings(&fx));
++    let link = b.up().await.unwrap();
++    *fx.ops.gateway.lock().unwrap() = false;
++    let mut state = link.state.clone();
++    tokio::time::timeout(
++        Duration::from_secs(7),
++        state.wait_for(|s| *s != LinkState::Up),
++    )
++    .await
++    .unwrap()
++    .unwrap();
++    assert!(matches!(&*state.borrow(),LinkState::Lost(why) if why.contains("gateway")));
++    b.down().await.unwrap();
++    assert_eq!(fx.ops.link_freq(STATION), Some(5785));
++    assert!(fx.journal().is_none());
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_guard_rejects_association_loss_before_acquire() {
++    let fx = Fx::with(ax201_06f0);
++    let mut backend = fx.backend_with(trial_settings(&fx));
++    assert_eq!(backend.probe().mode, Some(Mode::Concurrent));
++    fx.ops.ifaces.lock().unwrap().get_mut(STATION).unwrap().freq = None;
++    let error = backend.up_concurrent().await.err().unwrap();
++    assert_eq!(error.kind, ErrorKind::NotNow);
++    assert!(fx.ops.calls().is_empty(), "{:?}", fx.ops.calls());
++    assert!(fx.journal().is_none());
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_guard_rejects_exclusive_profile() {
++    let fx = Fx::with(ax201_06f0);
++    let mut backend = fx.backend();
++    let error = backend.up_concurrent().await.err().unwrap();
++    assert_eq!(error.kind, ErrorKind::NotNow);
++    assert!(fx.ops.calls().is_empty());
++    assert!(fx.journal().is_none());
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_guard_rejects_lost_second_channel() {
++    let fx = Fx::with(ax201_06f0);
++    let mut backend = fx.backend_with(trial_settings(&fx));
++    assert_eq!(backend.probe().mode, Some(Mode::Concurrent));
++    fx.ops.wiphy.lock().unwrap().combinations[0].channels = 1;
++    let error = backend.up_concurrent().await.err().unwrap();
++    assert_eq!(error.kind, ErrorKind::NoRadio);
++    assert!(fx.ops.calls().is_empty());
++    assert!(fx.journal().is_none());
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_guard_rejects_unreachable_gateway() {
++    let fx = Fx::with(ax201_06f0);
++    let mut backend = fx.backend_with(trial_settings(&fx));
++    *fx.ops.gateway.lock().unwrap() = false;
++    let error = backend.up_concurrent().await.err().unwrap();
++    assert_eq!(error.kind, ErrorKind::NotNow);
++    assert!(fx.ops.calls().is_empty());
++    assert!(fx.journal().is_none());
++}
++
++#[tokio::test(flavor = "multi_thread")]
++async fn neko_guard_allows_concurrent_setup_and_undo() {
++    let fx = Fx::with(ax201_06f0);
++    let mut backend = fx.backend_with(trial_settings(&fx));
++    let _link = backend.up_concurrent().await.unwrap();
++    assert_eq!(fx.ops.link_freq(GO), Some(2437));
++    assert_eq!(fx.ops.link_freq(STATION), Some(5785));
++    backend.down().await.unwrap();
++    assert!(fx.ops.calls().iter().all(|s| !s.contains(STATION)));
++    assert!(!fx.ops.exists(GO) && !fx.ops.exists(MONITOR));
++    assert!(fx.journal().is_none());
++}
++
++#[tokio::test]
++async fn neko_guard_refuses_existing_interface() {
++    for name in [MONITOR, GO] {
++        let fx = Fx::with(ax201_06f0);
++        fx.ops.add_iface("phy0", name, Kind::P2pGo).unwrap();
++        let before = fx.ops.calls();
++        let mut backend = fx.backend_with(trial_settings(&fx));
++        assert!(backend.up_concurrent().await.is_err());
++        assert_eq!(before, fx.ops.calls());
++        assert!(fx.ops.exists(name));
++    }
++}
+diff --git a/crates/owlyd/src/service.rs b/crates/owlyd/src/service.rs
+--- a/crates/owlyd/src/service.rs
++++ b/crates/owlyd/src/service.rs
+@@ -90,6 +90,7 @@
+     shared: Arc<Mutex<Shared>>,
+     prober: Prober,
+     polkit: bool,
++    trial: bool,
+ }
+ 
+ #[zbus::interface(name = "io.github.t4t5.Owly.Radio1")]
+@@ -102,12 +103,37 @@
+         Ok(serde_json::to_string(&caps).expect("capabilities serialize"))
+     }
+ 
++    async fn acquire_concurrent(
++        &self,
++        duration: u32,
++        #[zbus(header)] header: Header<'_>,
++        #[zbus(connection)] conn: &zbus::Connection,
++    ) -> Result<(u64, HashMap<String, OwnedValue>), ApiError> {
++        if (!self.trial && self.polkit) || !(1..=600).contains(&duration) {
++            return Err(ApiError::NotNow("A timed AX201 trial is required.".into()));
++        }
++        let owner = sender(&header)?;
++        if self.polkit && !authorized(conn, &owner).await? {
++            return Err(ApiError::NotAuthorized(
++                "Not allowed to turn on AirDrop's radio from this session: polkit allows it from a local session, and asks others, such as over SSH, for an administrator's password (action io.github.t4t5.Owly.acquire).".into(),
++            ));
++        }
++        let (id, mut fields) = self.acquire_as(owner, duration, false).await?;
++        fields.insert("mode".into(), owned(Value::from("concurrent")));
++        Ok((id, fields))
++    }
++
+     async fn acquire(
+         &self,
+         duration: u32,
+         #[zbus(header)] header: Header<'_>,
+         #[zbus(connection)] conn: &zbus::Connection,
+     ) -> Result<(u64, HashMap<String, OwnedValue>), ApiError> {
++        if self.trial {
++            return Err(ApiError::NotNow(
++                "Only AcquireConcurrent is available.".into(),
++            ));
++        }
+         let owner = sender(&header)?;
+         if self.polkit && !authorized(conn, &owner).await? {
+             return Err(ApiError::NotAuthorized(
+@@ -123,6 +149,11 @@
+         #[zbus(header)] header: Header<'_>,
+         #[zbus(connection)] conn: &zbus::Connection,
+     ) -> Result<(u64, HashMap<String, OwnedValue>), ApiError> {
++        if self.trial {
++            return Err(ApiError::NotNow(
++                "Only AcquireConcurrent is available.".into(),
++            ));
++        }
+         let owner = sender(&header)?;
+         if !self.root(conn, &owner).await? {
+             return Err(ApiError::NotAuthorized(
+@@ -335,13 +366,59 @@
+ /// answering `Probe()`, until `shutdown` completes, when it takes the radio
+ /// down.
+ pub async fn serve<B: Backend>(
++    backend: B,
++    probe: impl Fn() -> Capabilities + Send + Sync + 'static,
++    opts: Options,
++    shutdown: impl std::future::Future<Output = ()> + Send + 'static,
++) -> Result<(), String> {
++    serve_inner(backend, probe, opts, shutdown, false).await
++}
++
++/// Trial hardware always uses the guarded method, even after an association change.
++/// Keep the normal polkit, owner-disconnect, timeout and link-loss handling.
++pub async fn serve_ax201(
++    backend: owly_radio::injection::Injection,
++    probe: impl Fn() -> Capabilities + Send + Sync + 'static,
++    shutdown: impl std::future::Future<Output = ()> + Send + 'static,
++) -> Result<(), String> {
++    use owly_radio::radio::Error;
++    struct Guarded(owly_radio::injection::Injection);
++    impl Backend for Guarded {
++        async fn up(&mut self) -> Result<Link, Error> {
++            self.0.up_concurrent().await
++        }
++        async fn down(&mut self) -> Result<(), Error> {
++            self.0.down().await
++        }
++        async fn recover(&mut self) -> Result<(), Error> {
++            self.0.recover().await
++        }
++    }
++    serve_inner(
++        Guarded(backend),
++        probe,
++        Options {
++            bus: None,
++            polkit: true,
++        },
++        shutdown,
++        true,
++    )
++    .await
++}
++
++async fn serve_inner<B: Backend>(
+     mut backend: B,
+     probe: impl Fn() -> Capabilities + Send + Sync + 'static,
+     opts: Options,
+     shutdown: impl std::future::Future<Output = ()> + Send + 'static,
++    trial: bool,
+ ) -> Result<(), String> {
+     // Before any lease: a crash of owlyd itself mustn't leave Wi-Fi down.
+     if let Err(e) = backend.recover().await {
++        if trial {
++            return Err(format!("Trial journal is busy or recovery failed: {e}"));
++        }
+         tracing::error!("undoing the last session: {e}");
+     }
+     let shared = Arc::new(Mutex::new(Shared {
+@@ -357,6 +434,7 @@
+         shared: shared.clone(),
+         prober: Arc::new(probe),
+         polkit: opts.polkit,
++        trial,
+     };
+     let conn = api::connect(opts.bus.as_deref())
+         .await
+@@ -390,6 +468,15 @@
+     };
+     loop {
+         let event = match task.live.as_mut() {
++            None if trial => {
++                // Don't occupy the service name for ten minutes if the GUI
++                // closed, lost its Wi-Fi connection or failed its preflight.
++                Event::Cmd(
++                    tokio::time::timeout(Duration::from_secs(60), rx.recv())
++                        .await
++                        .unwrap_or(None),
++                )
++            }
+             None => Event::Cmd(rx.recv().await),
+             Some(live) => {
+                 let expiry = async {
+@@ -438,6 +525,10 @@
+                 }
+             }
+         }
++        if trial && task.next > 0 && task.live.is_none() {
++            tokio::time::sleep(Duration::from_millis(750)).await;
++            return Ok(());
++        }
+     }
+ }
+ 
+diff --git a/crates/owlyd/examples/ax201.rs b/crates/owlyd/examples/ax201.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/owlyd/examples/ax201.rs
+@@ -0,0 +1,89 @@
++//! Single-session AX201 development helper. No file server or installation.
++use owly_radio::{
++    config::Config, injection::Injection, probe::capabilities, quirks::Quirks, rundir::RunDir,
++    sys::System,
++};
++use std::{sync::Arc, time::Duration};
++use tokio::signal::unix::{SignalKind, signal};
++
++// Use the same interface and local router as Owly's watchdog. Only export
++// a round-trip duration or a missed sample, never addresses or packet data.
++fn gateway_ms() -> Option<f64> {
++    let route = std::process::Command::new("/usr/sbin/ip")
++        .args(["-4", "route", "show", "default", "dev", "wlo1"])
++        .output()
++        .ok()?;
++    let text = String::from_utf8(route.stdout).ok()?;
++    let gw = text
++        .split_whitespace()
++        .skip_while(|v| *v != "via")
++        .nth(1)?
++        .parse::<std::net::Ipv4Addr>()
++        .ok()?;
++    let ping = std::process::Command::new("/usr/bin/ping")
++        .env("LC_ALL", "C")
++        .args(["-n", "-c1", "-W1", "-I", "wlo1", &gw.to_string()])
++        .output()
++        .ok()?;
++    if !ping.status.success() {
++        return None;
++    }
++    let text = String::from_utf8(ping.stdout).ok()?;
++    text.lines()
++        .find(|line| line.starts_with("rtt "))?
++        .split_once(" = ")?
++        .1
++        .split('/')
++        .next()?
++        .parse()
++        .ok()
++}
++
++#[tokio::main(worker_threads = 2)]
++async fn main() -> Result<(), String> {
++    tracing_subscriber::fmt()
++        .with_ansi(false)
++        .with_writer(std::io::stderr)
++        .init();
++    if std::env::args_os().len() != 1 {
++        return Err("No arguments expected".into());
++    }
++    let mut settings = Config {
++        station: Some("wlo1".into()),
++        allow_untested: true,
++        ..Default::default()
++    }
++    .settings(RunDir::new("/run/nekodrop-ax201"))?;
++    settings.quirks = Quirks::parse(
++        r#"[devices."8086:06f0"]
++status = "untested"
++mode = "concurrent"
++channels = [6]
++"#,
++    )?;
++    let mut term = signal(SignalKind::terminate()).map_err(|e| e.to_string())?;
++    let mut int = signal(SignalKind::interrupt()).map_err(|e| e.to_string())?;
++    tokio::spawn(async {
++        let mut samples = tokio::time::interval(Duration::from_secs(1));
++        samples.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
++        loop {
++            samples.tick().await;
++            match tokio::task::spawn_blocking(gateway_ms).await {
++                Ok(Some(ms)) => println!("gateway {ms}"),
++                _ => println!("gateway missed"),
++            }
++        }
++    });
++    owlyd::service::serve_ax201(
++        Injection::new(Arc::new(System), settings.clone()),
++        move || capabilities(&System, &settings),
++        async move {
++            tokio::select! {
++                _ = term.recv()=>(),
++                _ = int.recv()=>(),
++                _ = tokio::time::sleep(Duration::from_secs(690))=>(),
++            }
++        },
++    )
++    .await
++}

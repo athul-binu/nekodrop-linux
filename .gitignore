@@ -1,0 +1,19 @@
+/target/
+/dist/
+
+__pycache__/
+.impeccable/review/
+
+# Local credentials, capture files and transfer data
+.env
+.env.*
+*.key
+*.pem
+*.der
+*.p12
+*.pfx
+*.pcap
+*.pcapng
+*.log
+/keys/
+/inbox/

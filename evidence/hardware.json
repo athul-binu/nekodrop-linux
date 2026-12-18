@@ -1,0 +1,73 @@
+{
+  "airdrop_verified": false,
+  "bluetooth": [
+    {
+      "active_instances": "1",
+      "advertising_instances": "11",
+      "controller": "hci0",
+      "powered": "true",
+      "product": "0026",
+      "usb": "Bus 001 Device 003: ID 8087:0026 Intel Corp. AX201 Bluetooth",
+      "vendor": "8087"
+    }
+  ],
+  "event": "diagnostics",
+  "kernel": "7.0.0-44-generic",
+  "model": "ASUS TUF Gaming F15 FX506LH_FX566LH",
+  "os": "Ubuntu 24.04.4 LTS",
+  "owly_probe": null,
+  "owly_running": false,
+  "owly_service_file": false,
+  "rfkill": [
+    {
+      "hard": "0",
+      "soft": "0",
+      "type": "bluetooth"
+    },
+    {
+      "hard": "0",
+      "soft": "0",
+      "type": "wlan"
+    }
+  ],
+  "tun": true,
+  "wifi": [
+    {
+      "capabilities": {
+        "channels": [
+          "* 2437.0 MHz [6] (22.0 dBm)",
+          "* 5220.0 MHz [44] (22.0 dBm)",
+          "* 5745.0 MHz [149] (22.0 dBm)"
+        ],
+        "combinations": [
+          "* #{ managed } <= 1, #{ P2P-client, P2P-GO } <= 1, #{ P2P-device } <= 1,",
+          "total <= 3, #channels <= 2",
+          "* #{ managed } <= 1, #{ AP, P2P-client, P2P-GO } <= 1, #{ P2P-device } <= 1,",
+          "total <= 3, #channels <= 1"
+        ],
+        "modes": [
+          "IBSS",
+          "managed",
+          "AP",
+          "AP/VLAN",
+          "monitor",
+          "P2P-client",
+          "P2P-GO",
+          "P2P-device"
+        ],
+        "monitor": true
+      },
+      "channel": "channel 157 (5785 MHz), width: 80 MHz, center1: 5775 MHz",
+      "device": "06f0",
+      "driver": "iwlwifi",
+      "firmware": "77.b405f9d4.0 QuZ-a0-hr-b0-77.u",
+      "interface": "wlo1",
+      "network_manager": "100 (connected)",
+      "pci": "00:14.3 Network controller [0280]: Intel Corporation Comet Lake PCH CNVi WiFi [8086:06f0]\n\tDeviceName: Onboard - Ethernet\n\tSubsystem: Intel Corporation Dual Band Wi-Fi 6(802.11ax) AX201 160MHz 2x2 [Harrison Peak] [8086:0074]\n\tKernel driver in use: iwlwifi\n\tKernel modules: iwlwifi",
+      "phy": "phy0",
+      "profile_note": "Intel AX201. Owly 0.5 default is exclusive on channel 6. Active Wi-Fi pauses. Live support unverified.",
+      "subsystem": "0074",
+      "vendor": "8086"
+    }
+  ]
+}

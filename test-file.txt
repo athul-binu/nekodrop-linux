@@ -1,0 +1,4 @@
+Hello from NekoDrop Linux.
+
+This is a non-sensitive file for the first AirDrop round trip.
+Save it in Files on the iPhone, then share it unchanged back to NekoDrop.

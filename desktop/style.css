@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+@define-color accent_color #6040ce;
+@define-color accent_bg_color #6848d8;
+@define-color accent_fg_color #ffffff;
+@define-color ground #f7f7fc;
+@define-color panel #ffffff;
+@define-color text #24213a;
+@define-color muted #646079;
+@define-color stroke #e2e0ed;
+@define-color accent_soft #eeeafd;
+@define-color success #178255;
+@define-color danger #ad3546;
+window.main { background: @ground; color: @text; }
+headerbar.top { background: @panel; color: @text; border-bottom: 1px solid @stroke; padding: 4px 7px; }
+headerbar.top button.flat { color: @muted; }
+.brand { font-weight: 750; font-size: 1.16em; letter-spacing: -0.4px; }
+.section { font-size: 1.22em; font-weight: 720; letter-spacing: -0.4px; }
+.heading { font-size: 1.48em; font-weight: 750; letter-spacing: -0.55px; }
+.strong { font-weight: 650; }
+.quiet { color: @muted; }
+.small { font-size: 0.90em; }
+.live { color: @success; font-weight: 650; }
+.accent { color: @accent_color; }
+.segments { border-radius: 10px; padding: 3px; background: alpha(@muted,.1); }
+.segments button { min-height: 26px; padding: 1px 9px; font-size: .91em; font-weight: 600; color: @muted; border-radius: 7px; }
+.segments button:checked { background: @panel; color: @accent_color; box-shadow: 0 1px 3px alpha(black,.12); }
+.stage { background: @panel; border-radius: 18px; border: 1px solid @stroke; }
+.cta { font-size: 1.03em; font-weight: bold; padding: 10px 24px; border-radius: 12px; min-height: 23px; }
+.cta.stop { color: @danger; background: alpha(@danger, .10); }
+.cta.stop:hover { background: alpha(@danger,.17); }
+.tray { background: @panel; border: 1px dashed alpha(@accent_color,.43); padding: 15px; border-radius: 14px; }
+.tray.full { border: 1px solid @stroke; padding: 10px 13px; }
+.tray:drop(active), .tray.hover { border-color: @accent_color; background: @accent_soft; }
+.add { background: @accent_soft; color: @accent_color; font-weight: 660; padding: 6px 12px; border-radius: 10px; }
+.add:hover { background: alpha(@accent_color, .19); }
+.inbox { padding: 0 16px; border-top: 1px solid @stroke; background: @panel; }
+.inbox button { padding: 4px 6px; font-size: .92em; }
+.device { padding: 5px; border-radius: 12px; }
+.device:hover, .device:drop(active) { background: @accent_soft; }
+.device label { font-size: .93em; font-weight: 600; }
+.device .disc { color: @accent_color; background: @panel; border: 1px solid alpha(@accent_color,.45); border-radius: 100px; padding: 10px; }
+.listrow { border-radius: 8px; padding: 7px; }
+.queue { border-top: 1px solid @stroke; padding: 8px 0 0; }
+progressbar progress { background: @accent_bg_color; }
+progressbar trough { background: @accent_soft; }
+.time { font-feature-settings: "tnum"; }
+.settings .subtitle { color: @muted; opacity: 1; }
+.notice { background: @accent_soft; color: @text; padding: 5px 16px 5px 22px; border-top: 1px solid @stroke; }
