@@ -30,7 +30,7 @@ The Owly probe reports monitor and GO beside the station, IBSS on its own, no IB
 
 **Working hypothesis.** Start with an exclusive channel 6 lease on the existing driver. Current AP channel 157 is outside the usual AWDL social set. The firmware may filter traffic while associated. The packaged driver profile does not opt into concurrent operation. No driver or firmware modification has been shown necessary. The word “tested” in the probe is an upstream profile classification.
 
-**Concurrent field result, 18 December 2026.** The [AX201 trial](TESTING.md#ax201-concurrent-receive) received one file through GTK while YouTube played continuously. All 49 local gateway checks passed. Latency increased. Scope is limited to this PCI device, subsystem, firmware, kernel and channel pair. The system package still selects exclusive mode by default.
+**Concurrent field results, 18 December 2026.** The [two instrumented AX201 sessions](TESTING.md#ax201-concurrent-receive) each received an iPhone file through GTK. The earlier client had 49/49 local gateway replies and the Graviola client had 94/94. Gateway p95 increased by about 51 ms and 55 ms respectively. Scope is limited to this PCI device, subsystem, firmware, kernel and channel pair. The system package still selects exclusive mode by default.
 
 **Earlier field result.** The built-in AX201 worked for iPhone discovery and one incoming JPEG over AirDrop. The [field report](TESTING.md#first-iphone-receive) records the checks following the live session. Linux-to-iPhone transfer, independent BLE wake and repeated recovery remain open. The original JSON probes above predate installation.
 

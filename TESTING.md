@@ -6,11 +6,27 @@
 
 A temporary P-256 identity made with rcgen 0.13.2 and ring 0.17.14 was loaded by the new release engine. A Python TLS client trusted that test certificate and negotiated TLS 1.2 and 1.3 on IPv6 loopback. Both PEM files stayed byte-for-byte identical. The locked release check reviewed 115 external Rust packages on Linux x86-64 and found no compiled ring artifact.
 
-The live phone measurements below used the earlier TLS implementation. Repeat [the phone test](#iphone-acceptance-test) on the new build before claiming live compatibility for this revision.
+The new build also received a file from a physical iPhone in the [instrumented test](#graviola-on-a-physical-iphone). The [outbound test](#iphone-acceptance-test) still needs a physical iPhone.
 
 ## AX201 concurrent receive
 
-**18 December 2026 · One live iPhone → Linux transfer**. Ubuntu 24.04.4, kernel `7.0.0-44-generic`, Intel AX201 `8086:06f0`, subsystem `8086:0074`, `iwlwifi` firmware `77.b405f9d4.0`. The user kept YouTube playing, sent a file from the iPhone, approved it in GTK and reported continuous playback. The phone model and iOS version were not recorded.
+### Graviola on a physical iPhone
+
+**18 December 2026 · iPhone → Linux, revision `2bf8f18`**. The instrumented GTK window ran the new Graviola 0.3.4 client. Its SHA-256 matched the audited release client. All application code, build scripts and manifests matched the publication branch. See the [sanitized trial output](evidence/ax201-graviola.txt).
+
+| Measurement | Observation |
+| --- | --- |
+| AirDrop | GTK showed the offer, the user accepted and the receiver reported storage. The inbox contained one new or changed regular file of 253,167 bytes. No sender digest was available. |
+| Radio | The Intel AX201 kept the managed connection on channel 157 with the AirDrop group on channel 6. |
+| Wi-Fi connection | All 100 samples matched the initial access point, gateway, carrier change count, NetworkManager profile, channel and interface index. |
+| Local gateway | 12/12 baseline replies with p95 of 4.803 ms. During the session, 94/94 replies with p95 of 59.467 ms. The increase was 54.664 ms. |
+| Cleanup | The radio was active for about 94 seconds including discovery, user approval and the delay before shutdown. All temporary interfaces disappeared. The packaged service was active again. A follow-up check confirmed it was idle and the laptop was still on channel 157. |
+
+The p95 increase exceeded the 50 ms investigation threshold in both sessions. The probes only measure the path to the local gateway. The sessions were too short to establish typical latency under load or sustained transfer speed.
+
+### Earlier TLS implementation
+
+**18 December 2026 · First measured iPhone → Linux transfer**. Ubuntu 24.04.4, kernel `7.0.0-44-generic`, Intel AX201 `8086:06f0`, subsystem `8086:0074`, `iwlwifi` firmware `77.b405f9d4.0`. The user kept YouTube playing, sent a file from the iPhone, approved it in GTK and reported continuous playback. The phone model and iOS version were not recorded.
 
 | Measurement | Observation |
 | --- | --- |
@@ -28,7 +44,7 @@ This establishes a first successful concurrent receive. YouTube can buffer ahead
 2. With YouTube playing, share a small, non-sensitive file using the iPhone AirDrop sheet. Choose **NekoDrop**. Verify the request and press **Accept** on Linux. Check the inbox, then press **Stop AirDrop**.
 3. Verify that the stream continued, the prior connection is intact and the temporary interfaces are gone. If startup fails, the app will not request a Wi-Fi pause automatically. **Pause Wi-Fi…** is a separate opt-in.
 
-The original live test used the dedicated trial window, with discovery of send targets off and automatic teardown 15 seconds after storage. The regular start-dialog shortcut, the idle startup deadline and its error handling were added afterward. The shortcut keeps the normal discovery preference and supports multiple transfers until stopped or timed out. The user also reported the regular shortcut working. Only the original trial had instrumented gateway and latency results.
+Both instrumented tests used the dedicated trial window, with discovery of send targets off and automatic teardown 15 seconds after storage. The regular start-dialog shortcut, the idle startup deadline and its error handling were added afterward. The shortcut keeps the normal discovery preference and supports multiple transfers until stopped or timed out. The user also reported the regular shortcut working. The regular shortcut has no recorded gateway and latency measurements.
 
 ### Build and reproduce
 

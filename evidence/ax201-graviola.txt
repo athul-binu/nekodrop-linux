@@ -1,0 +1,40 @@
+2026-12-18 | NekoDrop GTK | Intel AX201 concurrent receive after TLS migration
+Source revision 2bf8f18, Linux 7.0.0-44-generic, PCI 8086:06f0, subsystem 8086:0074.
+The build snapshot differed from the revision only in RESEARCH.md and ROADMAP.md.
+The GTK trial client matched the release binary byte for byte. Graviola 0.3.4.
+Owly b611c3024924cf9fa20a048dfeaaafd3ce1e39c2 with interop/ax201.patch.
+
+SHA-256 of the local test executables
+9187ba7dc1d417059c64a37146a093270f4be8e56cb1c9a172d8534dad309181  nekodrop-ax201
+0d8710ac73cc44da414fccd5fe152cb59e2615c189765e6f9556e70748a9d1b3  owly-ax201
+
+Selected output from scripts/ax201-trial.py --start
+Station connected on channel 157 and Owly idle
+Trial service ready. Measuring the router baseline.
+Wi-Fi matches initial connection True
+Baseline gateway replies 12 / 12 p95 ms 4.803
+Launching the user desktop receiver
+2026-12-18T08:46:54.523731Z  INFO owly_radio::injection: concurrent mode up
+Radio acquired, station channel 157 GO channel 6
+Trial lease
+Trial ready
+Trial asked
+Trial decision accepted
+File data arriving
+Trial stored
+2026-12-18T08:48:28.301007Z  INFO owlyd::service: ending the lease: released lease=1
+Trial restoring
+Trial exit
+Main processes terminated with: code=exited/status=0
+Active gateway replies 94 / 94 p95 ms 59.467
+Helper exit 0 stored True changed samples 0 of 100 connection unchanged True interfaces cleaned True
+Packaged service active
+
+Follow-up read-only preflight
+Station connected on channel 157 and Owly idle
+
+Inbox metadata check
+One new or changed regular file in the measurement window, 253167 bytes.
+No filenames, peer identifiers, file contents or sender digest recorded.
+The active interval includes discovery, consent and the delay before shutdown.
+The gateway probes cover the local network. They do not measure video playback.

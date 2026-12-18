@@ -2,7 +2,7 @@
 
 Send and receive files through the iPhone's built-in AirDrop sheet from a GTK 4 desktop. No companion app or Apple account is required. This experimental Linux port combines the [NekoDrop Rust engine](https://github.com/zheznanohana/nekodrop/tree/19b3ea963768f4f4d0f11d39a0e69640b9566ef2) with a separate [Owly](https://github.com/t4t5/owly) radio service.
 
-**Can I keep using Wi-Fi?** On one Intel AX201 laptop, an iPhone sent a file while YouTube kept playing. All 49 router checks succeeded. The 95th percentile round-trip time rose from 3 ms to 54 ms. The regular radio mode can interrupt Wi-Fi. The experimental concurrent mode is limited to the [tested configuration](#experimental-ax201-mode).
+**Can I keep using Wi-Fi?** On one Intel AX201 laptop, Wi-Fi stayed connected in two measured iPhone transfers. In the latest test all 94 router checks succeeded, though 95th percentile round-trip time rose from 5 ms to 59 ms. The regular radio mode can interrupt Wi-Fi. The experimental concurrent mode is limited to the [tested configuration](#experimental-ax201-mode).
 
 ![NekoDrop showing the nearby devices radar, Start AirDrop and file tray](evidence/desktop.png)
 
@@ -10,11 +10,11 @@ Send and receive files through the iPhone's built-in AirDrop sheet from a GTK 4 
 
 | Scenario | Result |
 | --- | --- |
-| iPhone → Linux on the AX201 | [3,083,147-byte photo received](TESTING.md#first-iphone-receive) using exclusive mode. A second [292,682-byte transfer](TESTING.md#ax201-concurrent-receive) succeeded with Wi-Fi connected. |
+| iPhone → Linux on the AX201 | [3,083,147-byte photo received](TESTING.md#first-iphone-receive) using exclusive mode. Two [concurrent transfers](TESTING.md#ax201-concurrent-receive) succeeded with Wi-Fi connected, including a [253,167-byte file on the Graviola build](TESTING.md#graviola-on-a-physical-iphone). |
 | Current Linux build | [Bidirectional transfers](TESTING.md#tls-migration) verified on localhost against an independent Owly peer. GTK consent, cancellation, storage and device selection tested. |
 | Linux → physical iPhone | Still needs a verified round trip. Pairing codes and Contacts Only are unsupported. |
 
-The phone tests used the previous TLS library. The new build needs a repeat with a physical iPhone. Treat device names as unverified, accept only expected transfers and use non-sensitive test files.
+Treat device names as unverified, accept only expected transfers and use non-sensitive test files.
 
 ## Build from source
 
@@ -53,7 +53,7 @@ owly doctor
 
 ### Experimental AX201 mode
 
-**Keep Wi-Fi on** is opt-in. It requires the installed Owly service and a matching `iwlwifi` AX201 (`8086:06f0`, subsystem `8086:0074`, station `wlo1`). The measured test used a 5 GHz Wi-Fi connection on channel 157 with AirDrop on channel 6. This is one laptop and one measured session. Expect possible slowdown or stalls.
+**Keep Wi-Fi on** is opt-in. It requires the installed Owly service and a matching `iwlwifi` AX201 (`8086:06f0`, subsystem `8086:0074`, station `wlo1`). Both measured sessions used the same laptop and a 5 GHz Wi-Fi connection on channel 157 with AirDrop on channel 6. Expect possible slowdown or stalls.
 
 ```sh
 python3 scripts/owly.py ax201
